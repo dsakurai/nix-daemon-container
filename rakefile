@@ -1,0 +1,11 @@
+task :run do |t|
+    sh <<~SH
+        docker volume inspect nix-store >/dev/null 2>&1 || \
+        docker volume create nix-store
+    SH
+    sh <<~SH
+        docker run --rm -it \
+           --mount source=nix-store,target=/nix \
+           ghcr.io/nixos/nix
+    SH
+end
