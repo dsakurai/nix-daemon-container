@@ -3,7 +3,8 @@ task :run do |t|
         docker run --rm -it \
            --mount source=nix-store,target=/nix \
            --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
-           ghcr.io/nixos/nix
+           ghcr.io/nixos/nix \
+           sh -lc 'nix-daemon & exec bash'
     SH
 end
 
