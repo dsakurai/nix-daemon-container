@@ -1,11 +1,24 @@
 task :run do |t|
     sh <<~SH
-        docker volume inspect nix-store >/dev/null 2>&1 || \
-        docker volume create nix-store
-    SH
-    sh <<~SH
         docker run --rm -it \
            --mount source=nix-store,target=/nix \
+           --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
            ghcr.io/nixos/nix
     SH
 end
+
+task :store do |t|
+    sh <<~SH
+        docker volume inspect nix-store >/dev/null 2>&1 || \
+        docker volume create nix-store
+    SH
+end
+
+task :socket do |t|
+    sh <<~SH
+        docker volume inspect nix-daemon-socket >/dev/null 2>&1 || \
+        docker volume create nix-daemon-socket
+    SH
+end
+
+task run: [:store,:socket]
