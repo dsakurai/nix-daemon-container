@@ -1,3 +1,4 @@
+desc "Run the nix daemon in a container."
 task :run do |t|
     sh <<~SH
         if docker ps --format '{{.Names}}' | grep -x nix-daemon-provider >/dev/null 2>&1; then
@@ -6,7 +7,7 @@ task :run do |t|
           docker start nix-daemon-provider
         else
           docker run -d --name nix-daemon-provider \
-            --mount source=nix-store,target=/nix \
+            --mount source=nix-root,target=/nix \
             --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
             ghcr.io/nixos/nix \
             sh -lc 'mkdir -p /nix/var/nix/daemon-socket && nix-daemon & tail -f /dev/null'
@@ -14,25 +15,29 @@ task :run do |t|
     SH
 end
 
+desc "Stop the daemon providing container."
 task :stop do |t|
     sh <<~SH
         docker stop nix-daemon-provider
     SH
 end
 
+desc "Remove the daemon providing container."
 task :rm do |t|
     sh <<~SH
         docker rm -f nix-daemon-provider
-    sh
-end
-
-task :store do |t|
-    sh <<~SH
-        docker volume inspect nix-store >/dev/null 2>&1 || \
-        docker volume create nix-store
     SH
 end
 
+desc "Create /nix volume."
+task :root do |t|
+    sh <<~SH
+        docker volume inspect nix-root >/dev/null 2>&1 || \
+        docker volume create nix-root
+    SH
+end
+
+desc "Create nix daemon."
 task :socket do |t|
     sh <<~SH
         docker volume inspect nix-daemon-socket >/dev/null 2>&1 || \
@@ -40,12 +45,13 @@ task :socket do |t|
     SH
 end
 
-task run: [:store,:socket]
+task run: [:root,:socket]
 
+desc "Test"
 task :test_client do |t|
     sh <<~SH
         docker run --rm -it \
-            --mount source=nix-store,target=/nix \
+            --mount source=nix-root,target=/nix \
             --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
             ghcr.io/nixos/nix \
             sh -lc 'NIX_REMOTE=daemon nix --extra-experimental-features nix-command store ping || true; exec bash'
