@@ -1,18 +1,29 @@
 task :run do |t|
     sh <<~SH
-        docker ps --format '{{.Names}}' | grep -x nix-daemon-provider >/dev/null 2>&1 || \
-        docker run -d --name nix-daemon-provider \
-           --mount source=nix-store,target=/nix \
-           --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
-           ghcr.io/nixos/nix \
-           sh -lc 'mkdir -p /nix/var/nix/daemon-socket && nix-daemon & tail -f /dev/null'
+        if docker ps --format '{{.Names}}' | grep -x nix-daemon-provider >/dev/null 2>&1; then
+          : # already running, skip
+        elif docker ps -a --format '{{.Names}}' | grep -x nix-daemon-provider >/dev/null 2>&1; then
+          docker start nix-daemon-provider
+        else
+          docker run -d --name nix-daemon-provider \
+            --mount source=nix-store,target=/nix \
+            --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
+            ghcr.io/nixos/nix \
+            sh -lc 'mkdir -p /nix/var/nix/daemon-socket && nix-daemon & tail -f /dev/null'
+        fi
     SH
 end
 
 task :stop do |t|
     sh <<~SH
-        docker rm -f nix-daemon-provider
+        docker stop nix-daemon-provider
     SH
+end
+
+task :rm do |t|
+    sh <<~SH
+        docker rm -f nix-daemon-provider
+    sh
 end
 
 task :store do |t|
@@ -31,7 +42,7 @@ end
 
 task run: [:store,:socket]
 
-task :client do |t|
+task :test_client do |t|
     sh <<~SH
         docker run --rm -it \
             --mount source=nix-store,target=/nix \
@@ -41,4 +52,4 @@ task :client do |t|
     SH
 end
 
-task client: [:run]
+task test_client: [:run]
