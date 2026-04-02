@@ -1,3 +1,5 @@
+task default: [:test_daemon]
+
 desc "Run the nix daemon in a container."
 task :run do |t|
     sh <<~SH
@@ -47,8 +49,8 @@ end
 
 task run: [:root,:socket]
 
-desc "Test"
-task :test_client do |t|
+desc "Run a client nix container to test the daemon"
+task :test_daemon do |t|
     sh <<~SH
         docker run --rm -it \
             --mount source=nix-root,target=/nix \
@@ -58,4 +60,4 @@ task :test_client do |t|
     SH
 end
 
-task test_client: [:run]
+task test_daemon: [:run]
