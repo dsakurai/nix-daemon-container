@@ -1,6 +1,6 @@
 # nix-daemon-container
 
-This project demonstrates how to run the Nix daemon inside a container.
+This project demonstrates how to share the Nix store (i.e. Nix build database) between different containers.
 
 ## Usage
 
