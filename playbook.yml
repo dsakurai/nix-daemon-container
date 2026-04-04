@@ -7,44 +7,46 @@
     systemd_user_dir: "{{ ansible_env.HOME }}/.config/systemd/user"
 
   tasks:
-    - name: Ensure rake is installed
-      become: true
-      ansible.builtin.apt:
-        name: rake
-        state: present
+    - name: Install as a systemd service
+      block:
+      - name: Ensure rake is installed
+        become: true
+        ansible.builtin.apt:
+          name: rake
+          state: present
 
-    - name: Ensure systemd user directory exists
-      ansible.builtin.file:
-        path: "{{ systemd_user_dir }}"
-        state: directory
-        mode: "0755"
+      - name: Ensure systemd user directory exists
+        ansible.builtin.file:
+          path: "{{ systemd_user_dir }}"
+          state: directory
+          mode: "0755"
 
-    - name: Write service file
-      ansible.builtin.copy:
-        dest: "{{ systemd_user_dir }}/{{ service_name }}"
-        mode: "0644"
-        content: |
-          [Unit]
-          Description=Nix daemon provider (Docker container)
+      - name: Write service file
+        ansible.builtin.copy:
+          dest: "{{ systemd_user_dir }}/{{ service_name }}"
+          mode: "0644"
+          content: |
+            [Unit]
+            Description=Nix daemon provider (Docker container)
 
-          [Service]
-          Type=oneshot
-          RemainAfterExit=yes
-          WorkingDirectory={{ playbook_dir }}
-          ExecStart=/usr/bin/rake run
-          ExecStop=/usr/bin/rake stop
+            [Service]
+            Type=oneshot
+            RemainAfterExit=yes
+            WorkingDirectory={{ playbook_dir }}
+            ExecStart=/usr/bin/rake run
+            ExecStop=/usr/bin/rake stop
 
-          [Install]
-          WantedBy=default.target
+            [Install]
+            WantedBy=default.target
 
-    - name: Reload systemd user daemon
-      ansible.builtin.systemd:
-        daemon_reload: true
-        scope: user
+      - name: Reload systemd user daemon
+        ansible.builtin.systemd:
+          daemon_reload: true
+          scope: user
 
-    - name: Enable and start nix-daemon service
-      ansible.builtin.systemd:
-        name: "{{ service_name }}"
-        enabled: true
-        state: started
-        scope: user
+      - name: Enable and start nix-daemon service
+        ansible.builtin.systemd:
+          name: "{{ service_name }}"
+          enabled: true
+          state: started
+          scope: user
