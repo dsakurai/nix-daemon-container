@@ -56,7 +56,7 @@ task :test_daemon do |t|
             --mount source=nix-root,target=/nix \
             --mount source=nix-daemon-socket,target=/nix/var/nix/daemon-socket \
             ghcr.io/nixos/nix \
-            sh -lc 'NIX_REMOTE=daemon nix --extra-experimental-features nix-command store ping || true; exec bash'
+            sh -lc 'NIX_REMOTE=daemon nix --extra-experimental-features nix-command store info || true; exec bash'
     SH
 end
 
